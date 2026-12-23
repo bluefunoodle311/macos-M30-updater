@@ -1,11 +1,11 @@
-// m30flash: sn30flash (MIT) adapted for the 8BitDo M30 2.4G (81CA).
-// Protocol checked against M30_24G_Update.exe. macOS firmware flasher for a controller that enumerates in
-// update mode as "8BitDo Receiver Fw" (USB 2dc8:3214).
+// m30flash: macOS firmware flasher for the 8BitDo M30 2.4G (81CA), whose update
+// mode enumerates as "8BitDo Receiver Fw" (USB 2dc8:320f).
 //
-// The protocol follows 8BitDo's SN30_Update.exe, the tool shipped for this device
-// ID, and was cross-checked against fwupd's "ebitdo" plugin. Where they differ
-// the Windows tool wins: the first four header words are byte-swapped, and no
-// "set encode ID" step is sent.
+// Adapted from sn30flash by sgoldburg (MIT):
+// https://github.com/sgoldburg/macos-sn30-updater
+//
+// The packet sequence was checked against 8BitDo's M30_24G_Update.exe: the first
+// four header words are byte-swapped, and no "set encode ID" step is sent.
 //
 // Commands:
 //   listen [seconds]      Print input reports. Sends nothing.
@@ -52,12 +52,12 @@ static const char *known_firmware_name(const char *sha) {
     return NULL;
 }
 
-// Matches SN30_Update.exe before the header is sent.
+// Matches the Windows tool before the header is sent.
 #define POLL_SETUP_MS 200
 #define SETUP_DEADLINE_MS 5000
 
-// A deliberate difference from SN30_Update.exe, which polls after 10 ms of silence
-// during the transfer. Tested on the real controller, a poll makes it resend its last
+// A deliberate difference from SN30_Update.exe (per sn30flash), which polls after
+// 10 ms of silence during the transfer. Measured on an SN30, a poll makes it resend its last
 // reply, and replies normally take about 8 ms, so frequent polling could produce a
 // duplicate ACK that looks like approval for the next block. This tool stays in strict
 // lockstep: it polls only after a long silence and discards any duplicates that follow.
@@ -145,7 +145,7 @@ static void make_data(uint8_t r[REPORT_SIZE], uint8_t cmd, const uint8_t *data, 
     memcpy(r + 9, data, len);
 }
 
-// SN30_Update.exe byte-swaps the first four 32-bit header words only.
+// The Windows tool byte-swaps the first four 32-bit header words only.
 static void wire_header(const firmware_t *fw, uint8_t out[FW_HDR_SIZE]) {
     memcpy(out, fw->hdr, FW_HDR_SIZE);
     for (int w = 0; w < 4; w++) {
@@ -465,7 +465,7 @@ static bool hid_open(hid_t *h) {
 
     char name[128];
     product_name(h->dev, name, sizeof(name));
-    // After a 1.23 flash, update mode reports the name with a suffix: "... Fw V1.23".
+    // Prefix match: update mode may add a version suffix to the name.
     if (strncmp(name, PRODUCT_NAME, strlen(PRODUCT_NAME)) != 0) {
         fprintf(stderr, "Unexpected product name: \"%s\"\n", name);
         return false;
@@ -725,7 +725,7 @@ static int sim_send(transport_t *t, const uint8_t r[REPORT_SIZE]) {
 
     if (r[3] == SUB_TIMEOUT) {
         s->polls++;
-        // Measured on the real controller: a poll resends the last reply.
+        // Measured on an SN30 (by sn30flash): a poll resends the last reply.
         if (!s->have_last || s->silent) return 0;
         if (s->ack_lost) {
             s->ack_lost = false;

@@ -45,3 +45,15 @@ If a flash stops partway, don't retry until you have checked `m30flash.log`.
 ## Differences from the SN30 tool
 
 USB ID `320f` instead of `3214`, firmware marker `ee2222ee` instead of `ee6666ee`, and its own pinned file hash. The packet sequence was checked against 8BitDo's `M30_24G_Update.exe`.
+
+## Diagnostics
+
+`./watch_usb.sh usb-watch` records USB changes while you connect a device, and sends nothing to it. Its logs can contain serial numbers and your computer name, so check them before sharing.
+
+## Credits
+
+Adapted from [sgoldburg/macos-sn30-updater](https://github.com/sgoldburg/macos-sn30-updater), which did the original work on the protocol and the macOS tool. Adapted with help from Claude.
+
+## License
+
+[MIT](LICENSE). This covers the code in this repo, not 8BitDo's firmware or tools.
