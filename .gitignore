@@ -1,11 +1,26 @@
-# Build output and run logs
-/sn30flash
-sn30flash.log
-wire.txt
-usb-watch/
-.venv/
+# Compiled program
+/m30flash
 
-# 8BitDo's firmware and tools are not part of this repo
+# Build output and diagnostic logs
+m30flash.log
+usb-watch/
+wire.txt
+*.o
+*.dSYM/
+
+# macOS Finder metadata
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Xcode and local development files
+.venv/
+build/
+DerivedData/
+*.xcuserstate
+
+# Firmware files and downloaded archives
 *.dat
 *.exe
 *.zip
